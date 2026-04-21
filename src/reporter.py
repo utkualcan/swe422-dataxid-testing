@@ -29,7 +29,7 @@ COURSE_CODE = "SWE422"
 COURSE_TITLE = "Introduction to Large Language Models"
 INSTITUTION = "Sakarya University, Department of Software Engineering"
 SEMESTER = "Spring 2026"
-REPO_URL = ""  # populated post-GitHub-deployment
+REPO_URL = "https://github.com/utkualcan/swe422-dataxid-testing"
 
 
 def _now_iso() -> str:
