@@ -16,6 +16,7 @@ Built for the **SWE422 — Introduction to Large Language Models** course (Sakar
 - **Timeout-bounded SDK execution** via a manually-managed `ThreadPoolExecutor` with `cancel_futures=True`, preventing runaway training calls from hanging the suite.
 - **GitHub Actions CI** with an Ubuntu + macOS × Python 3.11 + 3.12 matrix, plus a secrets-gated live integration job that uploads real-run artifacts.
 - **Offline dry-run mode** — the full framework runs end-to-end in CI without any credentials via a deterministic `StubClient` and stub SDK.
+- **Audit trail published.** The full JSON report of the live run (`reports/bug_reports.json`) is committed as technical evidence — 9 true bugs, 6 false positives filtered, each finding carrying reproducer + RCA + fix suggestion.
 
 ---
 
@@ -150,13 +151,26 @@ tests/
     test_smoke.py           # live-keys-required smoke test
 .github/workflows/
     dataxid-test-pipeline.yml
-reports/                    # generated artifacts (git-ignored)
+reports/
+    bug_reports.json        # live-run audit evidence (tracked)
+    .gitkeep                # (markdown + PDF reports stay local)
 pyproject.toml
 requirements.txt
 README.md
 ```
 
 ---
+
+## Reviewing the audit trail
+
+The single tracked report is [`reports/bug_reports.json`](reports/bug_reports.json). It contains every iteration of the live run, classified verdict, root-cause analysis, and a self-contained reproducer snippet per finding. A one-liner summary:
+
+```bash
+python -c "import json; d=json.load(open('reports/bug_reports.json')); print(d['summary'])"
+# {'total_iterations': 15, 'pass': 0, 'true_bugs': 9, 'false_positives': 6, ...}
+```
+
+The human-readable summary (`sabis_submission_summary.md`) and any PDF exports stay local by design — they embed the full student block and detailed reflection intended for SABIS upload only.
 
 ## License
 

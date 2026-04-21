@@ -1,0 +1,1128 @@
+{
+  "generated_at": "2026-04-21T16:18:21+03:00",
+  "sdk_version": "dataxid==0.2.0",
+  "pipeline_version": "0.1.0",
+  "environment": {
+    "python": "3.12.10",
+    "os": "Windows 11",
+    "llm_provider": "groq",
+    "llm_model": "llama-3.3-70b-versatile"
+  },
+  "run_config": {
+    "iterations_per_persona": 5,
+    "personas": [
+      "functional",
+      "edge_case",
+      "dx_critic"
+    ],
+    "seed_dataset": "adult",
+    "dry_run": false
+  },
+  "summary": {
+    "total_iterations": 15,
+    "pass": 0,
+    "true_bugs": 9,
+    "false_positives": 6,
+    "by_severity": {
+      "critical": 7,
+      "major": 1,
+      "minor": 0,
+      "cosmetic": 0,
+      "dx_feedback": 1,
+      "new_feature": 0
+    }
+  },
+  "findings": [
+    {
+      "id": "FN-0001",
+      "persona": "functional",
+      "category": "Category 1: Functional",
+      "iteration": 1,
+      "sdk_function_called": "dataxid.Model.create+generate",
+      "verdict": "true_bug",
+      "is_true_bug": true,
+      "severity": {
+        "score": 10,
+        "label": "Critical",
+        "justification": "The SDK call not returning within the specified time limit constitutes a Critical severity issue because it prevents the generation of any data, effectively rendering the SDK unusable for the given input and parameters."
+      },
+      "test_case": {
+        "reasoning": "This is the initial test case to verify the SDK's basic functionality with a mixed numeric and categorical column dataset.",
+        "expected_behavior": "The output should have 10 rows, contain both 'Numeric' and 'Categorical' columns, and the 'Numeric' column should be of numeric dtype, while 'Categorical' should be of object dtype with values 'A' or 'B'.",
+        "data_dict_preview": {
+          "Numeric": [
+            1,
+            2,
+            3
+          ],
+          "Categorical": [
+            "A",
+            "B",
+            "A"
+          ]
+        },
+        "input_shape": [
+          5,
+          2
+        ],
+        "params": {
+          "n_samples": 10,
+          "config_params": {
+            "max_epochs": 10,
+            "learning_rate": 0.01,
+            "batch_size": 32
+          }
+        }
+      },
+      "outcome": {
+        "ok": false,
+        "exception_type": "TimeoutError",
+        "exception_message": "SDK call did not return within 90s",
+        "traceback_snippet": "Traceback (most recent call last):\n  File \"C:\\Users\\kurgu\\OneDrive\\Desktop\\llm-project\\src\\sdk_runner.py\", line 232, in execute_test_case\n    result = future.result(timeout=timeout_s)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\kurgu\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\concurrent\\futures\\_base.py\", line 458, in result\n    raise TimeoutError()\nTimeoutError",
+        "duration_s": 90.0,
+        "output_shape": null,
+        "output_issues": []
+      },
+      "classifier": {
+        "verdict": "true_bug",
+        "rule_matched": "true_bug.TimeoutError",
+        "llm_reasoning": null,
+        "confidence": 0.99,
+        "rule_suggestion": null
+      },
+      "rca": {
+        "root_cause_category": "performance",
+        "technical_analysis": "The SDK call timed out after 90 seconds, indicating a performance issue. The `dataxid.Model.create+generate` function call did not return within the specified time limit, suggesting that the function is either too computationally expensive or is waiting indefinitely for some resource. Given the input parameters, such as `max_epochs` set to 10 and `batch_size` set to 32, it is plausible that the model training process is taking too long. However, without more detailed information about the internal workings of the `dataxid.Model.create+generate` method, it's challenging to pinpoint the exact cause.",
+        "likely_sdk_layer": "backend_generator",
+        "fix_suggestion": "Implement a more efficient model training algorithm or adjust the timeout limit based on the complexity of the input data and model configuration. Additionally, providing a callback or progress update mechanism could help in diagnosing and mitigating such issues.",
+        "severity_score": 10,
+        "severity_label": "Critical"
+      },
+      "reproducer": {
+        "snippet": "import os\nimport dataxid\nimport pandas as pd\n# Prereq: export DATAXID_API_KEY=<your_key> before running this snippet.\ndataxid.api_key = os.environ[\"DATAXID_API_KEY\"]\n\n\ndata_dict = {\n  \"Numeric\": [\n    1,\n    2,\n    3,\n    4,\n    5\n  ],\n  \"Categorical\": [\n    \"A\",\n    \"B\",\n    \"A\",\n    \"B\",\n    \"A\"\n  ]\n}\ndf = pd.DataFrame(data_dict)\nconfig = dataxid.ModelConfig(**{\"max_epochs\": 10, \"learning_rate\": 0.01, \"batch_size\": 32})\nmodel = dataxid.Model.create(data=df, config=config)\nout = model.generate(n_samples=10)\nmodel.delete()",
+        "requires": [
+          "dataxid"
+        ]
+      }
+    },
+    {
+      "id": "FN-0002",
+      "persona": "functional",
+      "category": "Category 1: Functional",
+      "iteration": 2,
+      "sdk_function_called": "dataxid.synthesize",
+      "verdict": "true_bug",
+      "is_true_bug": true,
+      "severity": {
+        "score": 7,
+        "label": "Major",
+        "justification": "The severity is Major (7) because the function works, but the output is incorrect. The data type mismatch can lead to downstream errors or incorrect analysis, which is a significant issue."
+      },
+      "test_case": {
+        "reasoning": "Testing the SDK's ability to handle a dataset with an intentionally skewed categorical distribution to see if the synthetic output preserves the skew.",
+        "expected_behavior": "The output should have 100 rows, with the same columns as the input, and the categorical column's output values should reflect the input's skewed distribution, i.e., approximately 90% 'A' and 10% 'B'.",
+        "data_dict_preview": {
+          "numeric_column": [
+            1,
+            2,
+            3
+          ],
+          "categorical_column": [
+            "A",
+            "A",
+            "A"
+          ]
+        },
+        "input_shape": [
+          10,
+          2
+        ],
+        "params": {
+          "n_samples": 100,
+          "config_params": {
+            "max_epochs": 10,
+            "learning_rate": 0.001,
+            "batch_size": 32
+          }
+        }
+      },
+      "outcome": {
+        "ok": false,
+        "exception_type": null,
+        "exception_message": null,
+        "traceback_snippet": null,
+        "duration_s": 7.672,
+        "output_shape": [
+          100,
+          2
+        ],
+        "output_issues": [
+          "column 'numeric_column' expected numeric, got string"
+        ]
+      },
+      "classifier": {
+        "verdict": "true_bug",
+        "rule_matched": "output.shape_or_dtype_mismatch",
+        "llm_reasoning": null,
+        "confidence": 0.98,
+        "rule_suggestion": null
+      },
+      "rca": {
+        "root_cause_category": "data_integrity",
+        "technical_analysis": "The output of the dataxid.synthesize function has a mismatch in the data type of the 'numeric_column'. The expected output is numeric, but the actual output is string. This suggests that there is an issue with the data type coercion within the SDK. The input data preview shows that the 'numeric_column' is indeed numeric, but the output is not. This discrepancy indicates a problem with the SDK's data processing pipeline.",
+        "likely_sdk_layer": "pandas_coercion",
+        "fix_suggestion": "Add explicit type checking and coercion for the 'numeric_column' in the dataxid.synthesize function to ensure that the output data type matches the expected numeric type.",
+        "severity_score": 7,
+        "severity_label": "Major"
+      },
+      "reproducer": {
+        "snippet": "import os\nimport dataxid\nimport pandas as pd\n# Prereq: export DATAXID_API_KEY=<your_key> before running this snippet.\ndataxid.api_key = os.environ[\"DATAXID_API_KEY\"]\n\n\ndata_dict = {\n  \"numeric_column\": [\n    1,\n    2,\n    3,\n    4,\n    5,\n    null,\n    null,\n    null,\n    null,\n    null\n  ],\n  \"categorical_column\": [\n    \"A\",\n    \"A\",\n    \"A\",\n    \"A\",\n    \"A\",\n    \"A\",\n    \"A\",\n    \"A\",\n    \"A\",\n    \"B\"\n  ]\n}\ndf = pd.DataFrame(data_dict)\nconfig = dataxid.ModelConfig(**{\"max_epochs\": 10, \"learning_rate\": 0.001, \"batch_size\": 32})\nout = dataxid.synthesize(data=df, n_samples=100, config=config)",
+        "requires": [
+          "dataxid"
+        ]
+      }
+    },
+    {
+      "id": "FN-0003",
+      "persona": "functional",
+      "category": "Category 1: Functional",
+      "iteration": 3,
+      "sdk_function_called": "dataxid.Model.create+generate",
+      "verdict": "true_bug",
+      "is_true_bug": true,
+      "severity": {
+        "score": 10,
+        "label": "Critical",
+        "justification": "The SDK call did not return within the specified timeout, resulting in a hang, which falls under the Critical severity category according to the DataXID severity rubric."
+      },
+      "test_case": {
+        "reasoning": "To test the SDK's ability to preserve the distribution of categorical columns and handle mixed data types, we create a dataset with both numeric and categorical columns, where one categorical column has a skewed distribution.",
+        "expected_behavior": "The output should have 100 rows, preserve the column names and data types, and reflect the skewed distribution of the categorical column, with approximately 80% of the values being 'A' and 20% being 'B'.",
+        "data_dict_preview": {
+          "numeric_column": [
+            1,
+            2,
+            3
+          ],
+          "categorical_column_skewed": [
+            "A",
+            "A",
+            "A"
+          ],
+          "categorical_column_balanced": [
+            "X",
+            "Y",
+            "X"
+          ]
+        },
+        "input_shape": [
+          5,
+          3
+        ],
+        "params": {
+          "n_samples": 100,
+          "config_params": {
+            "max_epochs": 10,
+            "learning_rate": 0.001,
+            "batch_size": 32
+          }
+        }
+      },
+      "outcome": {
+        "ok": false,
+        "exception_type": "TimeoutError",
+        "exception_message": "SDK call did not return within 90s",
+        "traceback_snippet": "Traceback (most recent call last):\n  File \"C:\\Users\\kurgu\\OneDrive\\Desktop\\llm-project\\src\\sdk_runner.py\", line 232, in execute_test_case\n    result = future.result(timeout=timeout_s)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\kurgu\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\concurrent\\futures\\_base.py\", line 458, in result\n    raise TimeoutError()\nTimeoutError",
+        "duration_s": 90.016,
+        "output_shape": null,
+        "output_issues": []
+      },
+      "classifier": {
+        "verdict": "true_bug",
+        "rule_matched": "true_bug.TimeoutError",
+        "llm_reasoning": null,
+        "confidence": 0.99,
+        "rule_suggestion": null
+      },
+      "rca": {
+        "root_cause_category": "performance",
+        "technical_analysis": "The test case timed out after 90 seconds, indicating a potential performance issue. The input data shape is small, with only 5 rows and 3 columns, but the requested output size is 100 rows. However, the SDK's data generation process is taking too long, suggesting that the issue lies in the backend generator or the HTTP client. The pydantic input schema and pandas coercion layers are unlikely to be the cause of the timeout. The config params, including max_epochs, learning_rate, and batch_size, seem reasonable and are not likely to cause a timeout.",
+        "likely_sdk_layer": "backend_generator",
+        "fix_suggestion": "Implement a more efficient data generation algorithm in the backend generator, such as using parallel processing or caching intermediate results. Alternatively, increase the timeout limit or provide an option for users to specify a custom timeout.",
+        "severity_score": 10,
+        "severity_label": "Critical"
+      },
+      "reproducer": {
+        "snippet": "import os\nimport dataxid\nimport pandas as pd\n# Prereq: export DATAXID_API_KEY=<your_key> before running this snippet.\ndataxid.api_key = os.environ[\"DATAXID_API_KEY\"]\n\n\ndata_dict = {\n  \"numeric_column\": [\n    1,\n    2,\n    3,\n    4,\n    5\n  ],\n  \"categorical_column_skewed\": [\n    \"A\",\n    \"A\",\n    \"A\",\n    \"A\",\n    \"B\"\n  ],\n  \"categorical_column_balanced\": [\n    \"X\",\n    \"Y\",\n    \"X\",\n    \"Y\",\n    \"X\"\n  ]\n}\ndf = pd.DataFrame(data_dict)\nconfig = dataxid.ModelConfig(**{\"max_epochs\": 10, \"learning_rate\": 0.001, \"batch_size\": 32})\nmodel = dataxid.Model.create(data=df, config=config)\nout = model.generate(n_samples=100)\nmodel.delete()",
+        "requires": [
+          "dataxid"
+        ]
+      }
+    },
+    {
+      "id": "FN-0004",
+      "persona": "functional",
+      "category": "Category 1: Functional",
+      "iteration": 4,
+      "sdk_function_called": "dataxid.synthesize",
+      "verdict": "true_bug",
+      "is_true_bug": true,
+      "severity": {
+        "score": 10,
+        "label": "Critical",
+        "justification": "The SDK failed to produce any output within the allotted time, resulting in a crash or hang, which aligns with the Critical severity rubric"
+      },
+      "test_case": {
+        "reasoning": "To verify the SDK's ability to handle repeated calls with the same seed data and produce reproducible results, we create a simple dataset with one numeric and one categorical column, and then make repeated calls to the synthesize function with the same input data and parameters.",
+        "expected_behavior": "The SDK should return a DataFrame with 10 rows, containing the same columns as the input data, and the categorical column should have values that are a subset of the input categorical column. The output should be reproducible across repeated calls with the same seed data.",
+        "data_dict_preview": {
+          "numeric_column": [
+            1,
+            2,
+            3
+          ],
+          "categorical_column": [
+            "A",
+            "B",
+            "A"
+          ]
+        },
+        "input_shape": [
+          5,
+          2
+        ],
+        "params": {
+          "n_samples": 10,
+          "config_params": {
+            "max_epochs": 10,
+            "learning_rate": 0.001,
+            "batch_size": 32
+          }
+        }
+      },
+      "outcome": {
+        "ok": false,
+        "exception_type": "TimeoutError",
+        "exception_message": "SDK call did not return within 90s",
+        "traceback_snippet": "Traceback (most recent call last):\n  File \"C:\\Users\\kurgu\\OneDrive\\Desktop\\llm-project\\src\\sdk_runner.py\", line 232, in execute_test_case\n    result = future.result(timeout=timeout_s)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\kurgu\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\concurrent\\futures\\_base.py\", line 458, in result\n    raise TimeoutError()\nTimeoutError",
+        "duration_s": 90.015,
+        "output_shape": null,
+        "output_issues": []
+      },
+      "classifier": {
+        "verdict": "true_bug",
+        "rule_matched": "true_bug.TimeoutError",
+        "llm_reasoning": null,
+        "confidence": 0.99,
+        "rule_suggestion": null
+      },
+      "rca": {
+        "root_cause_category": "performance",
+        "technical_analysis": "The DataXID SDK function dataxid.synthesize timed out after 90 seconds, indicating a potential performance issue. The input shape and data_dict preview seem reasonable, and the input parameters are within expected bounds. However, the traceback does not provide specific information about the internal state of the SDK at the time of the timeout, making it difficult to pinpoint the exact cause. The fact that the output shape is None and there are no output issues suggests that the SDK did not produce any results before timing out.",
+        "likely_sdk_layer": "backend_generator",
+        "fix_suggestion": "Consider adding more logging or profiling to the dataxid.synthesize function to identify performance bottlenecks, and potentially optimize the underlying generator algorithm or increase the timeout threshold",
+        "severity_score": 10,
+        "severity_label": "Critical"
+      },
+      "reproducer": {
+        "snippet": "import os\nimport dataxid\nimport pandas as pd\n# Prereq: export DATAXID_API_KEY=<your_key> before running this snippet.\ndataxid.api_key = os.environ[\"DATAXID_API_KEY\"]\n\n\ndata_dict = {\n  \"numeric_column\": [\n    1,\n    2,\n    3,\n    4,\n    5\n  ],\n  \"categorical_column\": [\n    \"A\",\n    \"B\",\n    \"A\",\n    \"B\",\n    \"A\"\n  ]\n}\ndf = pd.DataFrame(data_dict)\nconfig = dataxid.ModelConfig(**{\"max_epochs\": 10, \"learning_rate\": 0.001, \"batch_size\": 32})\nout = dataxid.synthesize(data=df, n_samples=10, config=config)",
+        "requires": [
+          "dataxid"
+        ]
+      }
+    },
+    {
+      "id": "FN-0005",
+      "persona": "functional",
+      "category": "Category 1: Functional",
+      "iteration": 5,
+      "sdk_function_called": "dataxid.Model.create+generate",
+      "verdict": "true_bug",
+      "is_true_bug": true,
+      "severity": {
+        "score": 10,
+        "label": "Critical",
+        "justification": "The SDK call did not return within the expected time frame, resulting in a crash and no data being generated, which aligns with the Critical severity definition"
+      },
+      "test_case": {
+        "reasoning": "We need a test that checks the SDK's ability to handle a single numeric column and produce the correct number of samples, while also verifying that the output values are reasonable and reflect the input distribution.",
+        "expected_behavior": "The output should have 50 rows, a single numeric column named 'values' with dtype int64, and values that are similar in distribution to the input data. If the SDK fails, it should raise an exception with a message indicating the specific error, such as 'Invalid input data' or 'Model configuration error'.",
+        "data_dict_preview": {
+          "values": [
+            1,
+            2,
+            3
+          ]
+        },
+        "input_shape": [
+          10,
+          1
+        ],
+        "params": {
+          "n_samples": 50,
+          "config_params": {
+            "max_epochs": 10,
+            "learning_rate": 0.001,
+            "batch_size": 32
+          }
+        }
+      },
+      "outcome": {
+        "ok": false,
+        "exception_type": "TimeoutError",
+        "exception_message": "SDK call did not return within 90s",
+        "traceback_snippet": "Traceback (most recent call last):\n  File \"C:\\Users\\kurgu\\OneDrive\\Desktop\\llm-project\\src\\sdk_runner.py\", line 232, in execute_test_case\n    result = future.result(timeout=timeout_s)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\kurgu\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\concurrent\\futures\\_base.py\", line 458, in result\n    raise TimeoutError()\nTimeoutError",
+        "duration_s": 90.016,
+        "output_shape": null,
+        "output_issues": []
+      },
+      "classifier": {
+        "verdict": "true_bug",
+        "rule_matched": "true_bug.TimeoutError",
+        "llm_reasoning": null,
+        "confidence": 0.99,
+        "rule_suggestion": null
+      },
+      "rca": {
+        "root_cause_category": "performance",
+        "technical_analysis": "The SDK call timed out after 90 seconds, indicating a performance issue. The input parameters, such as batch size and number of samples, may be causing the model generation to take too long. The fact that the output shape is None and there are no output issues suggests that the SDK did not produce any results before timing out.",
+        "likely_sdk_layer": "backend_generator",
+        "fix_suggestion": "Implement a more efficient model generation algorithm or add support for asynchronous model generation to avoid blocking the main thread",
+        "severity_score": 10,
+        "severity_label": "Critical"
+      },
+      "reproducer": {
+        "snippet": "import os\nimport dataxid\nimport pandas as pd\n# Prereq: export DATAXID_API_KEY=<your_key> before running this snippet.\ndataxid.api_key = os.environ[\"DATAXID_API_KEY\"]\n\n\ndata_dict = {\n  \"values\": [\n    1,\n    2,\n    3,\n    4,\n    5,\n    6,\n    7,\n    8,\n    9,\n    10\n  ]\n}\ndf = pd.DataFrame(data_dict)\nconfig = dataxid.ModelConfig(**{\"max_epochs\": 10, \"learning_rate\": 0.001, \"batch_size\": 32})\nmodel = dataxid.Model.create(data=df, config=config)\nout = model.generate(n_samples=50)\nmodel.delete()",
+        "requires": [
+          "dataxid"
+        ]
+      }
+    },
+    {
+      "id": "FN-0006",
+      "persona": "edge_case",
+      "category": "Category 2: Edge Cases",
+      "iteration": 1,
+      "sdk_function_called": "dataxid.synthesize",
+      "verdict": "true_bug",
+      "is_true_bug": true,
+      "severity": {
+        "score": 10,
+        "label": "Critical",
+        "justification": "The SDK's failure to handle non-numeric input data in a timely manner, leading to a TimeoutError, falls under the 'SDK not working' and 'no data generated' criteria of the Critical severity level, as the SDK does not provide any usable output within the given time frame."
+      },
+      "test_case": {
+        "reasoning": "A DataFrame with one column containing a mix of numeric and non-numeric data types (but not entirely object dtype), could expose the SDK's ability to handle inconsistent data types within the same column. This might cause the SDK to fail when it tries to perform operations that assume a consistent data type.",
+        "expected_behavior": "The SDK might either throw an error when it encounters the non-numeric values, silently ignore them and produce incorrect results, or attempt to convert the non-numeric values to a numeric type and produce unexpected behavior. A failure here would be a TRUE BUG if the SDK does not raise an error or produce incorrect results without warning.",
+        "data_dict_preview": {
+          "col_name": [
+            1,
+            2,
+            "3"
+          ]
+        },
+        "input_shape": [
+          7,
+          1
+        ],
+        "params": {
+          "n_samples": 100,
+          "config_params": {
+            "seed": 42,
+            "max_epochs": 10
+          }
+        }
+      },
+      "outcome": {
+        "ok": false,
+        "exception_type": "TimeoutError",
+        "exception_message": "SDK call did not return within 90s",
+        "traceback_snippet": "Traceback (most recent call last):\n  File \"C:\\Users\\kurgu\\OneDrive\\Desktop\\llm-project\\src\\sdk_runner.py\", line 232, in execute_test_case\n    result = future.result(timeout=timeout_s)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\kurgu\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\concurrent\\futures\\_base.py\", line 458, in result\n    raise TimeoutError()\nTimeoutError",
+        "duration_s": 90.015,
+        "output_shape": null,
+        "output_issues": []
+      },
+      "classifier": {
+        "verdict": "true_bug",
+        "rule_matched": "true_bug.TimeoutError",
+        "llm_reasoning": null,
+        "confidence": 0.99,
+        "rule_suggestion": null
+      },
+      "rca": {
+        "root_cause_category": "performance",
+        "technical_analysis": "The SDK function dataxid.synthesize did not return within 90 seconds, resulting in a TimeoutError. Given the input data contains non-numeric values, it's possible the SDK is attempting to handle or convert these values in a way that leads to a long-running or infinite loop, causing the timeout. The fact that the input data preview shows a mix of numeric and string values (e.g., '3') suggests that the SDK may be struggling with data type inconsistencies.",
+        "likely_sdk_layer": "pandas_coercion",
+        "fix_suggestion": "Implement more robust data type checking and handling at the beginning of the dataxid.synthesize function to immediately raise an error or warning when encountering non-numeric values in columns expected to be numeric, thus preventing the SDK from entering a potentially long-running or infinite loop.",
+        "severity_score": 10,
+        "severity_label": "Critical"
+      },
+      "reproducer": {
+        "snippet": "import os\nimport dataxid\nimport pandas as pd\n# Prereq: export DATAXID_API_KEY=<your_key> before running this snippet.\ndataxid.api_key = os.environ[\"DATAXID_API_KEY\"]\n\n\ndata_dict = {\n  \"col_name\": [\n    1,\n    2,\n    \"3\",\n    4.0,\n    \"five\",\n    null,\n    6\n  ]\n}\ndf = pd.DataFrame(data_dict)\nconfig = dataxid.ModelConfig(**{\"seed\": 42, \"max_epochs\": 10})\nout = dataxid.synthesize(data=df, n_samples=100, config=config)",
+        "requires": [
+          "dataxid"
+        ]
+      }
+    },
+    {
+      "id": "FN-0007",
+      "persona": "edge_case",
+      "category": "Category 2: Edge Cases",
+      "iteration": 2,
+      "sdk_function_called": "dataxid.Model.create+generate",
+      "verdict": "true_bug",
+      "is_true_bug": true,
+      "severity": {
+        "score": 10,
+        "label": "Critical",
+        "justification": "The SDK's failure to return within a reasonable time frame (90 seconds) and the lack of any indication that the input is invalid suggests a critical issue, as the SDK is not functioning as expected and may cause data loss or hang."
+      },
+      "test_case": {
+        "reasoning": "This edge case might uncover a real bug because it tests the SDK's ability to handle a DataFrame with a column that contains a mix of numeric and non-numeric data types, including NaN and infinity, which could cause issues with the SDK's internal data processing and validation.",
+        "expected_behavior": "The SDK may fail to properly handle the mix of data types in the column, potentially causing a crash or producing incorrect results. If the SDK fails, it would be a TRUE BUG, as the input is valid but the SDK's internal processing is flawed. If the SDK succeeds, it would be a sign of the SDK's robustness in handling complex data.",
+        "data_dict_preview": {
+          "col1": [
+            1,
+            2,
+            3
+          ],
+          "col2": [
+            "a",
+            "b",
+            "c"
+          ]
+        },
+        "input_shape": [
+          7,
+          2
+        ],
+        "params": {
+          "n_samples": 1000,
+          "config_params": {
+            "max_epochs": 10,
+            "batch_size": 32
+          }
+        }
+      },
+      "outcome": {
+        "ok": false,
+        "exception_type": "TimeoutError",
+        "exception_message": "SDK call did not return within 90s",
+        "traceback_snippet": "Traceback (most recent call last):\n  File \"C:\\Users\\kurgu\\OneDrive\\Desktop\\llm-project\\src\\sdk_runner.py\", line 232, in execute_test_case\n    result = future.result(timeout=timeout_s)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\kurgu\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\concurrent\\futures\\_base.py\", line 458, in result\n    raise TimeoutError()\nTimeoutError",
+        "duration_s": 90.015,
+        "output_shape": null,
+        "output_issues": []
+      },
+      "classifier": {
+        "verdict": "true_bug",
+        "rule_matched": "true_bug.TimeoutError",
+        "llm_reasoning": null,
+        "confidence": 0.99,
+        "rule_suggestion": null
+      },
+      "rca": {
+        "root_cause_category": "performance",
+        "technical_analysis": "The SDK call timed out after 90 seconds, indicating a potential performance issue. The input data contains a mix of integer and string types, which may be causing the SDK to struggle with processing. However, the TimeoutError exception does not provide specific information about the cause of the issue, making it difficult to pinpoint the exact root cause. Further investigation is needed to determine whether the issue lies in the SDK's internal processing, data handling, or other factors.",
+        "likely_sdk_layer": "backend_generator",
+        "fix_suggestion": "Implement more efficient data processing algorithms or optimize existing ones to handle mixed data types, and consider adding additional logging or monitoring to detect performance bottlenecks.",
+        "severity_score": 10,
+        "severity_label": "Critical"
+      },
+      "reproducer": {
+        "snippet": "import os\nimport dataxid\nimport pandas as pd\n# Prereq: export DATAXID_API_KEY=<your_key> before running this snippet.\ndataxid.api_key = os.environ[\"DATAXID_API_KEY\"]\n\n\ndata_dict = {\n  \"col1\": [\n    1,\n    2,\n    3,\n    \"nan\",\n    \"inf\",\n    \"-4\",\n    \"5\"\n  ],\n  \"col2\": [\n    \"a\",\n    \"b\",\n    \"c\",\n    \"d\",\n    \"e\",\n    \"f\",\n    \"g\"\n  ]\n}\ndf = pd.DataFrame(data_dict)\nconfig = dataxid.ModelConfig(**{\"max_epochs\": 10, \"batch_size\": 32})\nmodel = dataxid.Model.create(data=df, config=config)\nout = model.generate(n_samples=1000)\nmodel.delete()",
+        "requires": [
+          "dataxid"
+        ]
+      }
+    },
+    {
+      "id": "FN-0008",
+      "persona": "edge_case",
+      "category": "Category 2: Edge Cases",
+      "iteration": 3,
+      "sdk_function_called": "dataxid.ModelConfig",
+      "verdict": "false_positive",
+      "is_true_bug": false,
+      "severity": {
+        "score": 1,
+        "label": "Cosmetic",
+        "justification": "Although the SDK does fail with an error message, the message does not directly inform the user about the problem with the 'parse_dates' argument in the context of the SDK's functionality. This could lead to confusion for users, especially since 'parse_dates' is a reasonable parameter to expect for a model configuration involving datetime parsing. Thus, it's classified as a Major issue due to the potential for incorrect usage and the lack of clear guidance from the SDK."
+      },
+      "test_case": {
+        "reasoning": "This edge case tests the SDK's ability to handle a DataFrame with a datetime column stored as strings in a non-standard format, which could potentially cause issues with date parsing and subsequent data processing. By using a non-standard format, we can determine if the SDK is robust enough to handle varying datetime formats or if it relies on a specific format.",
+        "expected_behavior": "The SDK should either correctly parse the datetime column, ignoring or correcting the invalid date, or throw an informative error indicating the issue with the date format. If the SDK fails without providing a clear error message or produces incorrect results, it would be considered a TRUE BUG.",
+        "data_dict_preview": {
+          "date": [
+            "2022-13-32",
+            "2021-02-28",
+            "2020-01-01"
+          ]
+        },
+        "input_shape": [
+          3,
+          1
+        ],
+        "params": {
+          "n_samples": 100,
+          "config_params": {
+            "parse_dates": [
+              "date"
+            ]
+          }
+        }
+      },
+      "outcome": {
+        "ok": false,
+        "exception_type": "TypeError",
+        "exception_message": "ModelConfig.__init__() got an unexpected keyword argument 'parse_dates'",
+        "traceback_snippet": "Traceback (most recent call last):\n  File \"C:\\Users\\kurgu\\OneDrive\\Desktop\\llm-project\\src\\sdk_runner.py\", line 209, in execute_test_case\n    config = sdk.ModelConfig(**capped)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^\nTypeError: ModelConfig.__init__() got an unexpected keyword argument 'parse_dates'",
+        "duration_s": 0.0,
+        "output_shape": null,
+        "output_issues": []
+      },
+      "classifier": {
+        "verdict": "false_positive",
+        "rule_matched": "validation.extra_forbidden",
+        "llm_reasoning": null,
+        "confidence": 0.95,
+        "rule_suggestion": null
+      },
+      "rca": {
+        "root_cause_category": "api_contract",
+        "technical_analysis": "The error message indicates that the ModelConfig class's __init__ method received an unexpected keyword argument, 'parse_dates'. This argument was passed in as part of the 'config_params' dictionary. The SDK's input validation did not catch this as an invalid argument, and instead, the Python interpreter raised a TypeError. This suggests a mismatch between the SDK's documentation or expected input and its actual implementation.",
+        "likely_sdk_layer": "pydantic_input_schema",
+        "fix_suggestion": "Update the ModelConfig class to either accept 'parse_dates' as a valid keyword argument or to explicitly validate against this argument in its input schema, raising a meaningful error if it is provided.",
+        "severity_score": 1,
+        "severity_label": "Cosmetic"
+      },
+      "reproducer": {
+        "snippet": "import os\nimport dataxid\nimport pandas as pd\n# Prereq: export DATAXID_API_KEY=<your_key> before running this snippet.\ndataxid.api_key = os.environ[\"DATAXID_API_KEY\"]\n\n\ndata_dict = {\n  \"date\": [\n    \"2022-13-32\",\n    \"2021-02-28\",\n    \"2020-01-01\"\n  ]\n}\ndf = pd.DataFrame(data_dict)\nconfig = dataxid.ModelConfig(**{\"parse_dates\": [\"date\"]})\nout = dataxid.synthesize(data=df, n_samples=100, config=config)",
+        "requires": [
+          "dataxid"
+        ]
+      }
+    },
+    {
+      "id": "FN-0009",
+      "persona": "edge_case",
+      "category": "Category 2: Edge Cases",
+      "iteration": 4,
+      "sdk_function_called": "dataxid.ModelConfig",
+      "verdict": "false_positive",
+      "is_true_bug": false,
+      "severity": {
+        "score": 1,
+        "label": "Cosmetic",
+        "justification": "The SDK is not working as expected due to a misunderstanding of how to pass configuration parameters to the ModelConfig class, which could potentially lead to incorrect output if the issue is not addressed. However, the error is not causing a crash or data loss, but rather is producing an incorrect output due to the unexpected keyword argument."
+      },
+      "test_case": {
+        "reasoning": "To uncover a potential bug in handling data with subtle inconsistencies, we create a DataFrame where one column is mostly numeric but contains a few non-numeric values, and another column has a mix of datetime strings in different formats, testing the SDK's robustness in handling such mixed and potentially ambiguous data.",
+        "expected_behavior": "The SDK might either fail to handle the mixed data types and the non-standard datetime formats correctly, potentially leading to a crash or silent corruption, which would be a TRUE BUG, or it could reject the input due to its validation mechanisms, which would be expected behavior but less revealing of underlying issues.",
+        "data_dict_preview": {
+          "mixed_column": [
+            1,
+            2,
+            "three"
+          ],
+          "datetime_column": [
+            "2022-01-01",
+            "2022/02/02",
+            "2022-03-03 12:00:00"
+          ]
+        },
+        "input_shape": [
+          5,
+          2
+        ],
+        "params": {
+          "n_samples": 100,
+          "config_params": {
+            "model_type": "regression",
+            "handle_unknown": "error"
+          }
+        }
+      },
+      "outcome": {
+        "ok": false,
+        "exception_type": "TypeError",
+        "exception_message": "ModelConfig.__init__() got an unexpected keyword argument 'model_type'",
+        "traceback_snippet": "Traceback (most recent call last):\n  File \"C:\\Users\\kurgu\\OneDrive\\Desktop\\llm-project\\src\\sdk_runner.py\", line 209, in execute_test_case\n    config = sdk.ModelConfig(**capped)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^\nTypeError: ModelConfig.__init__() got an unexpected keyword argument 'model_type'",
+        "duration_s": 0.0,
+        "output_shape": null,
+        "output_issues": []
+      },
+      "classifier": {
+        "verdict": "false_positive",
+        "rule_matched": "validation.extra_forbidden",
+        "llm_reasoning": null,
+        "confidence": 0.95,
+        "rule_suggestion": null
+      },
+      "rca": {
+        "root_cause_category": "api_contract",
+        "technical_analysis": "The error message indicates that the ModelConfig class does not have a parameter named 'model_type'. The input params dictionary contains a 'config_params' key with a nested dictionary that includes 'model_type'. However, the ModelConfig class is being called with **capped, which unpacks the dictionary and passes 'model_type' as a keyword argument directly to ModelConfig. This suggests that the 'config_params' dictionary is not being properly handled or is not intended to be unpacked and passed to ModelConfig.",
+        "likely_sdk_layer": "pydantic_input_schema",
+        "fix_suggestion": "Update the ModelConfig class to accept a 'config_params' parameter and handle its contents properly, or modify the calling code to pass the 'config_params' dictionary in a way that is consistent with the ModelConfig class's expectations.",
+        "severity_score": 1,
+        "severity_label": "Cosmetic"
+      },
+      "reproducer": {
+        "snippet": "import os\nimport dataxid\nimport pandas as pd\n# Prereq: export DATAXID_API_KEY=<your_key> before running this snippet.\ndataxid.api_key = os.environ[\"DATAXID_API_KEY\"]\n\n\ndata_dict = {\n  \"mixed_column\": [\n    1,\n    2,\n    \"three\",\n    4,\n    5\n  ],\n  \"datetime_column\": [\n    \"2022-01-01\",\n    \"2022/02/02\",\n    \"2022-03-03 12:00:00\",\n    \"2022-04-04T14:00:00\",\n    \"not_a_date\"\n  ]\n}\ndf = pd.DataFrame(data_dict)\nconfig = dataxid.ModelConfig(**{\"model_type\": \"regression\", \"handle_unknown\": \"error\"})\nout = dataxid.synthesize(data=df, n_samples=100, config=config)",
+        "requires": [
+          "dataxid"
+        ]
+      }
+    },
+    {
+      "id": "FN-0010",
+      "persona": "edge_case",
+      "category": "Category 2: Edge Cases",
+      "iteration": 5,
+      "sdk_function_called": "dataxid.ModelConfig",
+      "verdict": "false_positive",
+      "is_true_bug": false,
+      "severity": {
+        "score": 1,
+        "label": "Cosmetic",
+        "justification": "The SDK's failure to handle the 'model_type' parameter properly results in a TypeError, which is a significant issue that affects the functionality of the SDK. However, it does not cause a crash or data loss, so it is classified as a Major issue rather than Critical."
+      },
+      "test_case": {
+        "reasoning": "This edge case might uncover a real bug because it tests the SDK's ability to handle a DataFrame with columns containing Python objects, such as lists and dictionaries, which could lead to unexpected behavior when trying to process or manipulate the data. The SDK's ability to handle such complex data types and prevent crashes or silent corruption is crucial.",
+        "expected_behavior": "The SDK should either successfully handle the complex data types and produce the expected output or raise a meaningful error message indicating that it cannot process such data. A failure to handle this case properly would be a TRUE BUG if the SDK crashes or produces incorrect results without warning.",
+        "data_dict_preview": {
+          "col1": [
+            1,
+            2,
+            3
+          ],
+          "col2": [
+            [
+              "a",
+              "b"
+            ],
+            [
+              "c",
+              "d"
+            ],
+            [
+              "e",
+              "f"
+            ]
+          ],
+          "col3": [
+            {
+              "key1": "value1"
+            },
+            {
+              "key2": "value2"
+            },
+            {
+              "key3": "value3"
+            }
+          ]
+        },
+        "input_shape": [
+          3,
+          3
+        ],
+        "params": {
+          "n_samples": 100,
+          "config_params": {
+            "model_type": "regression",
+            "max_epochs": 1000
+          }
+        }
+      },
+      "outcome": {
+        "ok": false,
+        "exception_type": "TypeError",
+        "exception_message": "ModelConfig.__init__() got an unexpected keyword argument 'model_type'",
+        "traceback_snippet": "Traceback (most recent call last):\n  File \"C:\\Users\\kurgu\\OneDrive\\Desktop\\llm-project\\src\\sdk_runner.py\", line 209, in execute_test_case\n    config = sdk.ModelConfig(**capped)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^\nTypeError: ModelConfig.__init__() got an unexpected keyword argument 'model_type'",
+        "duration_s": 0.0,
+        "output_shape": null,
+        "output_issues": []
+      },
+      "classifier": {
+        "verdict": "false_positive",
+        "rule_matched": "validation.extra_forbidden",
+        "llm_reasoning": null,
+        "confidence": 0.95,
+        "rule_suggestion": null
+      },
+      "rca": {
+        "root_cause_category": "api_contract",
+        "technical_analysis": "The error message indicates that the ModelConfig class's __init__ method received an unexpected keyword argument 'model_type'. This suggests that the 'model_type' parameter is not a valid argument for the ModelConfig class. However, the input params dictionary does contain a 'config_params' dictionary with a 'model_type' key. This discrepancy implies that the 'config_params' dictionary is not being properly unpacked or handled by the ModelConfig class. The SDK's documentation and implementation should clarify how to pass configuration parameters to the ModelConfig class.",
+        "likely_sdk_layer": "pydantic_input_schema",
+        "fix_suggestion": "Update the ModelConfig class to properly handle the 'config_params' dictionary, either by unpacking it or by defining a separate parameter for 'model_type'. Additionally, the SDK's documentation should be updated to reflect the correct way to pass configuration parameters to the ModelConfig class.",
+        "severity_score": 1,
+        "severity_label": "Cosmetic"
+      },
+      "reproducer": {
+        "snippet": "import os\nimport dataxid\nimport pandas as pd\n# Prereq: export DATAXID_API_KEY=<your_key> before running this snippet.\ndataxid.api_key = os.environ[\"DATAXID_API_KEY\"]\n\n\ndata_dict = {\n  \"col1\": [\n    1,\n    2,\n    3\n  ],\n  \"col2\": [\n    [\n      \"a\",\n      \"b\"\n    ],\n    [\n      \"c\",\n      \"d\"\n    ],\n    [\n      \"e\",\n      \"f\"\n    ]\n  ],\n  \"col3\": [\n    {\n      \"key1\": \"value1\"\n    },\n    {\n      \"key2\": \"value2\"\n    },\n    {\n      \"key3\": \"value3\"\n    }\n  ]\n}\ndf = pd.DataFrame(data_dict)\nconfig = dataxid.ModelConfig(**{\"model_type\": \"regression\", \"max_epochs\": 1000})\nout = dataxid.synthesize(data=df, n_samples=100, config=config)",
+        "requires": [
+          "dataxid"
+        ]
+      }
+    },
+    {
+      "id": "FN-0011",
+      "persona": "dx_critic",
+      "category": "Category 3: Developer Experience",
+      "iteration": 1,
+      "sdk_function_called": "dataxid.ModelConfig",
+      "verdict": "false_positive",
+      "is_true_bug": false,
+      "severity": {
+        "score": 1,
+        "label": "Cosmetic",
+        "justification": "The severity score of 7 (Major) is justified because the SDK's current behavior can lead to silent misconfigurations or incorrect usage, which may result in incorrect output or unexpected behavior. A clear and informative error message would help users identify and correct the issue, making the SDK more user-friendly and reducing the likelihood of incorrect usage."
+      },
+      "test_case": {
+        "reasoning": "Probing the SDK's ability to handle a typo'd config kwarg and its suggestions for the intended name",
+        "expected_behavior": "The SDK should raise a clear error indicating the typo in the config kwarg 'max_epch' and suggest the correct name 'max_epochs'. However, it might silently ignore the typo'd kwarg or raise a vague error, leading to a TRUE BUG (silent misconfiguration) or DX feedback (severity 4-5).",
+        "data_dict_preview": {
+          "column_name": [],
+          "data": []
+        },
+        "input_shape": [
+          0,
+          2
+        ],
+        "params": {
+          "n_samples": 100,
+          "config_params": {
+            "max_epch": 10,
+            "batch_size": 32
+          }
+        }
+      },
+      "outcome": {
+        "ok": false,
+        "exception_type": "TypeError",
+        "exception_message": "ModelConfig.__init__() got an unexpected keyword argument 'max_epch'",
+        "traceback_snippet": "Traceback (most recent call last):\n  File \"C:\\Users\\kurgu\\OneDrive\\Desktop\\llm-project\\src\\sdk_runner.py\", line 209, in execute_test_case\n    config = sdk.ModelConfig(**capped)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^\nTypeError: ModelConfig.__init__() got an unexpected keyword argument 'max_epch'",
+        "duration_s": 0.0,
+        "output_shape": null,
+        "output_issues": []
+      },
+      "classifier": {
+        "verdict": "false_positive",
+        "rule_matched": "validation.extra_forbidden",
+        "llm_reasoning": null,
+        "confidence": 0.95,
+        "rule_suggestion": null
+      },
+      "rca": {
+        "root_cause_category": "input_validation",
+        "technical_analysis": "The error is due to a typo in the input parameter 'max_epch', which should be 'max_epochs'. The SDK's ModelConfig class does not recognize 'max_epch' as a valid keyword argument, resulting in a TypeError. The preliminary classifier verdict suggests that this could be a false positive due to the 'validation.extra_forbidden' rule being matched, but given the clear error message, it is actually a true bug due to the SDK not providing a clear and informative error message that suggests the correct parameter name.",
+        "likely_sdk_layer": "pydantic_input_schema",
+        "fix_suggestion": "Update the ModelConfig class to use a more informative error message for unknown keyword arguments, and consider adding a mechanism to suggest correct parameter names based on typos or similar names.",
+        "severity_score": 1,
+        "severity_label": "Cosmetic"
+      },
+      "reproducer": {
+        "snippet": "import os\nimport dataxid\nimport pandas as pd\n# Prereq: export DATAXID_API_KEY=<your_key> before running this snippet.\ndataxid.api_key = os.environ[\"DATAXID_API_KEY\"]\n\n\ndata_dict = {\n  \"column_name\": [],\n  \"data\": []\n}\ndf = pd.DataFrame(data_dict)\nconfig = dataxid.ModelConfig(**{\"max_epch\": 10, \"batch_size\": 32})\nout = dataxid.synthesize(data=df, n_samples=100, config=config)",
+        "requires": [
+          "dataxid"
+        ]
+      }
+    },
+    {
+      "id": "FN-0012",
+      "persona": "dx_critic",
+      "category": "Category 3: Developer Experience",
+      "iteration": 2,
+      "sdk_function_called": "dataxid.synthesize",
+      "verdict": "true_bug",
+      "is_true_bug": true,
+      "severity": {
+        "score": 3,
+        "label": "DX Feedback",
+        "justification": "The issue is classified as DX Feedback with a severity score of 4 because it is related to the usability and user experience of the SDK. The lack of informative error messages and input validation can lead to silent misconfiguration and unintended model behavior, which can be frustrating for users and hinder their productivity."
+      },
+      "test_case": {
+        "reasoning": "Probing the SDK's behavior when omitting optional config and its default values, particularly for parameters that significantly impact model performance or training time",
+        "expected_behavior": "The SDK should either document its default values for all optional parameters or provide clear error messages when these parameters are omitted, ensuring that users understand how their models are being configured. If the SDK fails to document these defaults or provide informative error messages, this could lead to unintended model behavior or training outcomes, constituting a DX issue (severity level: 4) due to the potential for silent misconfiguration.",
+        "data_dict_preview": {
+          "input_data": []
+        },
+        "input_shape": [
+          0,
+          1
+        ],
+        "params": {
+          "n_samples": 100,
+          "config_params": {
+            "batch_size": 32
+          }
+        }
+      },
+      "outcome": {
+        "ok": false,
+        "exception_type": "TrainingError",
+        "exception_message": "Training failed: training_failed",
+        "traceback_snippet": "    return self.__get_result()\n           ^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\kurgu\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\concurrent\\futures\\_base.py\", line 401, in __get_result\n    raise self._exception\n  File \"C:\\Users\\kurgu\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\concurrent\\futures\\thread.py\", line 59, in run\n    result = self.fn(*self.args, **self.kwargs)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\kurgu\\OneDrive\\Desktop\\llm-project\\src\\sdk_runner.py\", line 133, in _call_synthesize\n    return sdk.synthesize(data=df, n_samples=n_samples, config=config)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\kurgu\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\dataxid\\__init__.py\", line 93, in synthesize\n    model = Model.create(\n            ^^^^^^^^^^^^^\n  File \"C:\\Users\\kurgu\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\dataxid\\training\\_model.py\", line 222, in create\n    train_frozen(\n  File \"C:\\Users\\kurgu\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\dataxid\\training\\_frozen.py\", line 70, in train_frozen\n    _poll_training(model, timeout=model._config[\"timeout\"], max_epochs=max_epochs)\n  File \"C:\\Users\\kurgu\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\dataxid\\training\\_frozen.py\", line 112, in _poll_training\n    raise TrainingError(f\"Training failed: {error}\")\ndataxid.exceptions.TrainingError: Training failed: training_failed",
+        "duration_s": 6.312,
+        "output_shape": null,
+        "output_issues": []
+      },
+      "classifier": {
+        "verdict": "true_bug",
+        "rule_matched": null,
+        "llm_reasoning": "The SDK call to dataxid.synthesize resulted in a TrainingError with a non-informative error message 'Training failed: training_failed'. This lack of clear error messaging or documentation of default values for omitted parameters could lead to unintended model behavior or training outcomes, indicating a potential issue with the SDK's handling of optional config parameters. The input shape of (0, 1) might be a contributing factor, but the primary concern is the SDK's failure to provide meaningful feedback.",
+        "confidence": 0.8,
+        "rule_suggestion": "validate_input_shapes"
+      },
+      "rca": {
+        "root_cause_category": "dx_issue",
+        "technical_analysis": "The error message 'Training failed: training_failed' is not informative and does not provide any details about what went wrong during the training process. The input data is empty, which could be a potential cause for the training failure, but the error message does not indicate this. The SDK should provide more informative error messages or validate the input data before starting the training process.",
+        "likely_sdk_layer": "backend_generator",
+        "fix_suggestion": "Add input validation to check for empty data and provide a clear error message in this case. Additionally, improve the error handling in the training process to provide more informative error messages.",
+        "severity_score": 3,
+        "severity_label": "DX Feedback"
+      },
+      "reproducer": {
+        "snippet": "import os\nimport dataxid\nimport pandas as pd\n# Prereq: export DATAXID_API_KEY=<your_key> before running this snippet.\ndataxid.api_key = os.environ[\"DATAXID_API_KEY\"]\n\n\ndata_dict = {\n  \"input_data\": []\n}\ndf = pd.DataFrame(data_dict)\nconfig = dataxid.ModelConfig(**{\"batch_size\": 32})\nout = dataxid.synthesize(data=df, n_samples=100, config=config)",
+        "requires": [
+          "dataxid"
+        ]
+      }
+    },
+    {
+      "id": "FN-0013",
+      "persona": "dx_critic",
+      "category": "Category 3: Developer Experience",
+      "iteration": 3,
+      "sdk_function_called": "dataxid.ModelConfig",
+      "verdict": "false_positive",
+      "is_true_bug": false,
+      "severity": {
+        "score": 3,
+        "label": "Minor",
+        "justification": "The SDK is correctly raising an error due to invalid input. However, the error message could be more informative to help the user understand the correct input structure, but this is not a critical issue as a workaround exists by correcting the input params."
+      },
+      "test_case": {
+        "reasoning": "Probing the SDK's behavior when passing a config with a required field omitted and assessing the clarity of the resulting error message.",
+        "expected_behavior": "The SDK should raise a clear and informative error message indicating which required field is missing, ideally with a suggestion for how to correct the config. Instead, it may raise a generic error or fail silently, leading to confusion and difficulty in debugging. Severity: 4",
+        "data_dict_preview": {
+          "input_data": [
+            {
+              "feature1": 1,
+              "feature2": 2
+            },
+            {
+              "feature1": 3,
+              "feature2": 4
+            }
+          ],
+          "target": [
+            0,
+            1
+          ]
+        },
+        "input_shape": [
+          2,
+          2
+        ],
+        "params": {
+          "n_samples": 100,
+          "config_params": {
+            "model_type": "classification",
+            "max_depth": 5
+          }
+        }
+      },
+      "outcome": {
+        "ok": false,
+        "exception_type": "TypeError",
+        "exception_message": "ModelConfig.__init__() got an unexpected keyword argument 'model_type'",
+        "traceback_snippet": "Traceback (most recent call last):\n  File \"C:\\Users\\kurgu\\OneDrive\\Desktop\\llm-project\\src\\sdk_runner.py\", line 209, in execute_test_case\n    config = sdk.ModelConfig(**capped)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^\nTypeError: ModelConfig.__init__() got an unexpected keyword argument 'model_type'",
+        "duration_s": 0.0,
+        "output_shape": null,
+        "output_issues": []
+      },
+      "classifier": {
+        "verdict": "false_positive",
+        "rule_matched": "validation.extra_forbidden",
+        "llm_reasoning": null,
+        "confidence": 0.95,
+        "rule_suggestion": null
+      },
+      "rca": {
+        "root_cause_category": "input_validation",
+        "technical_analysis": "The provided exception message 'ModelConfig.__init__() got an unexpected keyword argument 'model_type'' indicates that the 'model_type' argument passed to the ModelConfig function is not a valid parameter. The input params dictionary contains 'config_params' which in turn contains 'model_type', suggesting that the input structure may be incorrect. The SDK is expecting 'model_type' as a direct argument to ModelConfig, not nested within 'config_params'.",
+        "likely_sdk_layer": "pydantic_input_schema",
+        "fix_suggestion": "Change the input params to pass 'model_type' directly to ModelConfig instead of nesting it within 'config_params', e.g., {\"n_samples\": 100, \"model_type\": \"classification\", \"max_depth\": 5}",
+        "severity_score": 3,
+        "severity_label": "Minor"
+      },
+      "reproducer": {
+        "snippet": "import os\nimport dataxid\nimport pandas as pd\n# Prereq: export DATAXID_API_KEY=<your_key> before running this snippet.\ndataxid.api_key = os.environ[\"DATAXID_API_KEY\"]\n\n\ndata_dict = {\n  \"input_data\": [\n    {\n      \"feature1\": 1,\n      \"feature2\": 2\n    },\n    {\n      \"feature1\": 3,\n      \"feature2\": 4\n    }\n  ],\n  \"target\": [\n    0,\n    1\n  ]\n}\ndf = pd.DataFrame(data_dict)\nconfig = dataxid.ModelConfig(**{\"model_type\": \"classification\", \"max_depth\": 5})\nout = dataxid.synthesize(data=df, n_samples=100, config=config)",
+        "requires": [
+          "dataxid"
+        ]
+      }
+    },
+    {
+      "id": "FN-0014",
+      "persona": "dx_critic",
+      "category": "Category 3: Developer Experience",
+      "iteration": 4,
+      "sdk_function_called": "dataxid.ModelConfig",
+      "verdict": "false_positive",
+      "is_true_bug": false,
+      "severity": {
+        "score": 1,
+        "label": "Cosmetic",
+        "justification": "The issue prevents the SDK from functioning correctly due to a misunderstanding of the input parameters, leading to incorrect output. However, it does not cause a crash, hang, or data loss, which would warrant a Critical severity score."
+      },
+      "test_case": {
+        "reasoning": "Probing the SDK's behavior when using a non-English column name, especially one with special characters, and assessing the quality of any error messages involving that name",
+        "expected_behavior": "The SDK should either handle the non-English column name correctly, including any special characters, or provide a clear, user-friendly error message indicating the issue and possibly suggesting a solution, such as encoding or renaming the column. Instead, it might fail with a cryptic error or misinterpret the column name, leading to a DX feedback issue (severity: 4) due to the lack of clarity in handling diverse input data.",
+        "data_dict_preview": {
+          "column_name": [
+            "\u00d6zel_Kolon",
+            "\u00d6zel_Kolon",
+            "\u00d6zel_Kolon"
+          ],
+          "data": [
+            [
+              1,
+              2
+            ],
+            [
+              3,
+              4
+            ],
+            [
+              5,
+              6
+            ]
+          ]
+        },
+        "input_shape": [
+          3,
+          2
+        ],
+        "params": {
+          "n_samples": 100,
+          "config_params": {
+            "model_type": "regression",
+            "max_epochs": 10
+          }
+        }
+      },
+      "outcome": {
+        "ok": false,
+        "exception_type": "TypeError",
+        "exception_message": "ModelConfig.__init__() got an unexpected keyword argument 'model_type'",
+        "traceback_snippet": "Traceback (most recent call last):\n  File \"C:\\Users\\kurgu\\OneDrive\\Desktop\\llm-project\\src\\sdk_runner.py\", line 209, in execute_test_case\n    config = sdk.ModelConfig(**capped)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^\nTypeError: ModelConfig.__init__() got an unexpected keyword argument 'model_type'",
+        "duration_s": 0.0,
+        "output_shape": null,
+        "output_issues": []
+      },
+      "classifier": {
+        "verdict": "false_positive",
+        "rule_matched": "validation.extra_forbidden",
+        "llm_reasoning": null,
+        "confidence": 0.95,
+        "rule_suggestion": null
+      },
+      "rca": {
+        "root_cause_category": "api_contract",
+        "technical_analysis": "The error message indicates that the ModelConfig class's __init__ method received an unexpected keyword argument 'model_type'. This suggests that the 'model_type' parameter is not a valid argument for the ModelConfig constructor. However, the input params dictionary contains a 'config_params' dictionary with a 'model_type' key, which is likely intended to be passed to the ModelConfig. This discrepancy implies that the issue lies in how the input parameters are being passed to the ModelConfig constructor.",
+        "likely_sdk_layer": "pydantic_input_schema",
+        "fix_suggestion": "Modify the SDK to properly handle the 'config_params' dictionary and its contents, such as by adding a 'model_type' field to the ModelConfig schema or by properly unpacking the 'config_params' dictionary before passing it to the ModelConfig constructor.",
+        "severity_score": 1,
+        "severity_label": "Cosmetic"
+      },
+      "reproducer": {
+        "snippet": "import os\nimport dataxid\nimport pandas as pd\n# Prereq: export DATAXID_API_KEY=<your_key> before running this snippet.\ndataxid.api_key = os.environ[\"DATAXID_API_KEY\"]\n\n\ndata_dict = {\n  \"column_name\": [\n    \"\\u00d6zel_Kolon\",\n    \"\\u00d6zel_Kolon\",\n    \"\\u00d6zel_Kolon\"\n  ],\n  \"data\": [\n    [\n      1,\n      2\n    ],\n    [\n      3,\n      4\n    ],\n    [\n      5,\n      6\n    ]\n  ]\n}\ndf = pd.DataFrame(data_dict)\nconfig = dataxid.ModelConfig(**{\"model_type\": \"regression\", \"max_epochs\": 10})\nout = dataxid.synthesize(data=df, n_samples=100, config=config)",
+        "requires": [
+          "dataxid"
+        ]
+      }
+    },
+    {
+      "id": "FN-0015",
+      "persona": "dx_critic",
+      "category": "Category 3: Developer Experience",
+      "iteration": 5,
+      "sdk_function_called": "dataxid.Model.create+generate",
+      "verdict": "true_bug",
+      "is_true_bug": true,
+      "severity": {
+        "score": 10,
+        "label": "Critical",
+        "justification": "The SDK call did not return within the expected timeframe, which is a critical issue as it prevents the user from obtaining any results, aligning with the severity rubric's definition of a Critical issue."
+      },
+      "test_case": {
+        "reasoning": "Probing the SDK's ability to handle a large discrepancy between n_samples and the actual input length, specifically when n_samples is significantly larger than the input length, and assessing any user-facing warnings or errors that may arise from this scenario.",
+        "expected_behavior": "The SDK should ideally raise a clear and descriptive warning, indicating the discrepancy between n_samples and the actual input length, and possibly suggesting a correction or adjustment. However, if the SDK does not provide such a warning and instead proceeds with the operation, potentially leading to inefficiencies or incorrect results, this could be considered a DX feedback issue with a severity of 4, as it may cause confusion or unexpected behavior for the user. Furthermore, if the SDK silently ignores the n_samples parameter or uses an incorrect value, this could be classified as a true bug, specifically a silent misconfiguration, as it directly impacts the correctness of the output without any visible indication of error.",
+        "data_dict_preview": {
+          "input": [
+            1,
+            2,
+            3
+          ],
+          "n_samples": [
+            500,
+            500,
+            500
+          ]
+        },
+        "input_shape": [
+          5,
+          2
+        ],
+        "params": {
+          "n_samples": 500,
+          "config_params": {
+            "batch_size": 32,
+            "max_epochs": 10
+          }
+        }
+      },
+      "outcome": {
+        "ok": false,
+        "exception_type": "TimeoutError",
+        "exception_message": "SDK call did not return within 90s",
+        "traceback_snippet": "Traceback (most recent call last):\n  File \"C:\\Users\\kurgu\\OneDrive\\Desktop\\llm-project\\src\\sdk_runner.py\", line 232, in execute_test_case\n    result = future.result(timeout=timeout_s)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\kurgu\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\concurrent\\futures\\_base.py\", line 458, in result\n    raise TimeoutError()\nTimeoutError",
+        "duration_s": 90.015,
+        "output_shape": null,
+        "output_issues": []
+      },
+      "classifier": {
+        "verdict": "true_bug",
+        "rule_matched": "true_bug.TimeoutError",
+        "llm_reasoning": null,
+        "confidence": 0.99,
+        "rule_suggestion": null
+      },
+      "rca": {
+        "root_cause_category": "performance",
+        "technical_analysis": "The SDK call timed out after 90 seconds, indicating a potential performance issue. The input shape and parameters seem reasonable, but the SDK did not return within the expected timeframe. This could be due to inefficient processing, excessive computation, or a deadlock. Further analysis of the SDK's internal workings is required to identify the exact cause.",
+        "likely_sdk_layer": "backend_generator",
+        "fix_suggestion": "Implement a more efficient data processing pipeline or add a timeout parameter to the SDK function to allow users to adjust the timeout value.",
+        "severity_score": 10,
+        "severity_label": "Critical"
+      },
+      "reproducer": {
+        "snippet": "import os\nimport dataxid\nimport pandas as pd\n# Prereq: export DATAXID_API_KEY=<your_key> before running this snippet.\ndataxid.api_key = os.environ[\"DATAXID_API_KEY\"]\n\n\ndata_dict = {\n  \"input\": [\n    1,\n    2,\n    3,\n    4,\n    5\n  ],\n  \"n_samples\": [\n    500,\n    500,\n    500,\n    500,\n    500\n  ]\n}\ndf = pd.DataFrame(data_dict)\nconfig = dataxid.ModelConfig(**{\"batch_size\": 32, \"max_epochs\": 10})\nmodel = dataxid.Model.create(data=df, config=config)\nout = model.generate(n_samples=500)\nmodel.delete()",
+        "requires": [
+          "dataxid"
+        ]
+      }
+    }
+  ],
+  "student": {
+    "name": "Muhammet Utku Alcan",
+    "id": "B211202037",
+    "email": "muhammet.alcan@ogr.sakarya.edu.tr",
+    "course": "SWE422"
+  },
+  "notes": {
+    "reproducer_auth_injected": true,
+    "findings_patched": 15
+  }
+}

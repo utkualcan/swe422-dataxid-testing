@@ -16,6 +16,9 @@ reports/*.pdf
 reports/*.html
 reports/*.csv
 !reports/.gitkeep
+# Exception: publish the live-run audit JSON as public technical evidence.
+# The markdown/PDF summaries still stay local (they embed the full student block).
+!reports/bug_reports.json
 
 # IDE / OS detritus
 .idea/

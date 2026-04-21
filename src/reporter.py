@@ -23,7 +23,7 @@ from src.sdk_runner import SDKOutcome
 
 STUDENT_NAME = "Muhammet Utku Alcan"
 STUDENT_ID = "B211202037"
-STUDENT_EMAIL = "cloud.wesupply@gmail.com"
+STUDENT_EMAIL = "muhammet.alcan@ogr.sakarya.edu.tr"
 GROUP_MEMBERS = "Worked individually"
 COURSE_CODE = "SWE422"
 COURSE_TITLE = "Introduction to Large Language Models"
