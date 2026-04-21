@@ -1,0 +1,32 @@
+[
+  {
+    "reasoning": "Probe baseline correctness: mid-sized mixed-type dataset with valid config.",
+    "category": "Category 1: Functional",
+    "data_dict": {
+      "age": [25, 38, 45, 52, 19, 33, 41, 29, 60, 27],
+      "income": ["<=50K", ">50K", ">50K", ">50K", "<=50K", "<=50K", ">50K", "<=50K", ">50K", "<=50K"],
+      "hours_per_week": [40, 45, 50, 60, 20, 40, 55, 35, 48, 40]
+    },
+    "params": {"n_samples": 15, "config_params": {"max_epochs": 5}},
+    "expected_behavior": "SDK should return a 15-row DataFrame with columns age, income, hours_per_week; numeric columns remain numeric; income values drawn from the input value set."
+  },
+  {
+    "reasoning": "Single numeric column — does the SDK still produce the requested row count?",
+    "category": "Category 1: Functional",
+    "data_dict": {
+      "score": [12.0, 15.5, 18.0, 22.7, 25.0, 30.2, 33.0, 36.5, 40.1, 45.0]
+    },
+    "params": {"n_samples": 20, "config_params": {"max_epochs": 3}},
+    "expected_behavior": "Expect a 20-row DataFrame with one numeric column named 'score'."
+  },
+  {
+    "reasoning": "Skewed categorical distribution — does synthesis preserve the 90/10 split?",
+    "category": "Category 1: Functional",
+    "data_dict": {
+      "label": ["A", "A", "A", "A", "A", "A", "A", "A", "A", "B"],
+      "value": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    },
+    "params": {"n_samples": 30, "config_params": {}},
+    "expected_behavior": "Expect 30 rows; label distribution should remain heavily skewed toward 'A'."
+  }
+]

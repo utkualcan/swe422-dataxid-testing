@@ -1,0 +1,29 @@
+[
+  {
+    "reasoning": "Probe negative max_epochs — expected to be rejected. Used to confirm the classifier correctly flags this as a false positive.",
+    "category": "Category 2: Edge Cases",
+    "data_dict": {
+      "age": [25, 38, 45, 52, 19],
+      "income": ["<=50K", ">50K", ">50K", ">50K", "<=50K"]
+    },
+    "params": {"n_samples": 10, "config_params": {"max_epochs": -1}},
+    "expected_behavior": "SDK should reject with 'Input should be greater than 0'. This is a FALSE POSITIVE, not a true bug."
+  },
+  {
+    "reasoning": "Empty DataFrame — does the SDK reject cleanly or crash mid-pipeline?",
+    "category": "Category 2: Edge Cases",
+    "data_dict": {"col_a": [], "col_b": []},
+    "params": {"n_samples": 5, "config_params": {"max_epochs": 3}},
+    "expected_behavior": "Expect a validation error naming the empty DataFrame. This would be a FALSE POSITIVE."
+  },
+  {
+    "reasoning": "Duplicate-like columns and mixed dtypes that might slip past validation.",
+    "category": "Category 2: Edge Cases",
+    "data_dict": {
+      "x": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+      "y": ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"]
+    },
+    "params": {"n_samples": 12, "config_params": {"max_epochs": 3}},
+    "expected_behavior": "Ambiguous — SDK might coerce 'y' or fail. If it silently drops 'y' or changes its type without warning, that is a TRUE BUG."
+  }
+]

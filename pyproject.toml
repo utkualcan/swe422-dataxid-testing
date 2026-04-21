@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dataxid-sdk-test-framework"
+version = "0.1.0"
+description = "Automated test framework for the DataXID Python SDK (SWE422)"
+readme = "README.md"
+requires-python = ">=3.11"
+authors = [{ name = "Muhammet Utku Alcan" }]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["src*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+markers = [
+    "live: requires real DataXID and Groq API keys (skipped by default)",
+]
+addopts = "-ra"
+
+[tool.setuptools]
+py-modules = []

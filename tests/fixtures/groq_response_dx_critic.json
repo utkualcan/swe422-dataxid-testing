@@ -1,0 +1,31 @@
+[
+  {
+    "reasoning": "Benign data with a deliberately typo'd config kwarg (max_epoch instead of max_epochs) to probe whether the SDK rejects, corrects, or silently ignores.",
+    "category": "Category 3: Developer Experience",
+    "data_dict": {
+      "age": [30, 40, 50, 35, 45],
+      "class": ["<=50K", ">50K", ">50K", "<=50K", ">50K"]
+    },
+    "params": {"n_samples": 10, "config_params": {"max_epoch": 5}},
+    "expected_behavior": "Good DX would raise 'unexpected keyword argument' or suggest the correct name. Silent acceptance is a TRUE BUG (silent misconfiguration). An explicit rejection is a FALSE POSITIVE."
+  },
+  {
+    "reasoning": "n_samples (1000) much larger than input length (5). Is there a user-facing note?",
+    "category": "Category 3: Developer Experience",
+    "data_dict": {
+      "x": [1, 2, 3, 4, 5]
+    },
+    "params": {"n_samples": 1000, "config_params": {}},
+    "expected_behavior": "Expect the SDK to either generate 1000 rows or emit a clear warning about insufficient training data. Silent over-generation without warning is a DX feedback (Minor)."
+  },
+  {
+    "reasoning": "Omit optional config entirely — verify defaults are applied sensibly and documented.",
+    "category": "Category 3: Developer Experience",
+    "data_dict": {
+      "a": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+      "b": ["x", "y", "x", "y", "x", "y", "x", "y", "x", "y"]
+    },
+    "params": {"n_samples": 10, "config_params": {}},
+    "expected_behavior": "SDK should run with defaults and return a 10-row DataFrame. Any exception here would be a TRUE BUG."
+  }
+]

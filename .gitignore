@@ -1,0 +1,35 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env
+.pytest_cache/
+.coverage
+.DS_Store
+*.swp
+
+# Generated submission artifacts — stay local
+reports/*.json
+reports/*.md
+reports/*.pdf
+reports/*.html
+reports/*.csv
+!reports/.gitkeep
+
+# IDE / OS detritus
+.idea/
+.vscode/
+.claude/
+Thumbs.db
+
+# Plan notes / scratchpads
+*.plan.md
+
+# Course-provided materials — kept locally for reference, not redistributed
+*.ipynb
+*.pdf
+*.docx
+*.doc
+/document_raw.xml
+/extracted_docx/

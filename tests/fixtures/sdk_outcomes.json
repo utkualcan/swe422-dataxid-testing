@@ -1,0 +1,41 @@
+{
+  "validation_greater_than_zero": {
+    "ok": false,
+    "exception_type": "ValidationError",
+    "exception_message": "1 validation error for ModelConfig\nmax_epochs\n  Input should be greater than 0",
+    "expected_verdict": "false_positive",
+    "expected_rule": "validation.greater_than_zero"
+  },
+  "validation_integer_fractional": {
+    "ok": false,
+    "exception_type": "ValidationError",
+    "exception_message": "Input should be a valid integer, got a number with a fractional part",
+    "expected_verdict": "false_positive",
+    "expected_rule": "validation.integer_no_fractional"
+  },
+  "sdk_crash_keyerror": {
+    "ok": false,
+    "exception_type": "KeyError",
+    "exception_message": "'workclass'",
+    "expected_verdict": "true_bug"
+  },
+  "sdk_timeout": {
+    "ok": false,
+    "exception_type": "TimeoutError",
+    "exception_message": "SDK call did not return within 180s",
+    "expected_verdict": "true_bug"
+  },
+  "silent_corruption": {
+    "ok": false,
+    "exception_type": null,
+    "exception_message": null,
+    "output_issues": ["row count mismatch: expected 100, got 50"],
+    "expected_verdict": "true_bug"
+  },
+  "empty_exception": {
+    "ok": false,
+    "exception_type": "RuntimeError",
+    "exception_message": "",
+    "expected_verdict": "true_bug"
+  }
+}

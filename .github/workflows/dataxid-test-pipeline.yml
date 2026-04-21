@@ -1,0 +1,122 @@
+name: dataxid-test-pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      iterations:
+        description: "Iterations per persona"
+        default: "5"
+        required: false
+      personas:
+        description: "Comma-separated: functional,edge_case,dx_critic or 'all'"
+        default: "all"
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    name: Unit tests (mocked)
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        python: ["3.11", "3.12"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies (minus dataxid if unpublished)
+        run: |
+          python -m pip install --upgrade pip
+          # dataxid may not be on PyPI; install best-effort and continue.
+          pip install -r requirements.txt || {
+            echo "dataxid install failed; installing rest without it."
+            grep -v '^dataxid' requirements.txt > /tmp/req-nodtx.txt
+            pip install -r /tmp/req-nodtx.txt
+          }
+
+      - name: Run pytest (mocked, no secrets)
+        run: pytest tests/ -v -m "not live"
+
+      - name: Dry-run orchestrator (StubClient, no network)
+        run: |
+          python -m src.agentic_tester --dry-run --iterations 2 --personas all \
+              --seed-dataset synthetic
+
+      - name: Upload dry-run reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports-dryrun-${{ matrix.os }}-py${{ matrix.python }}
+          path: reports/
+          if-no-files-found: warn
+
+  integration:
+    name: Live integration (secrets-gated)
+    needs: unit-tests
+    runs-on: ubuntu-latest
+    if: |
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    env:
+      DATAXID_API_KEY: ${{ secrets.DATAXID_API_KEY }}
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Guard on secrets presence
+        id: guard
+        run: |
+          if [ -z "${DATAXID_API_KEY}" ] || [ -z "${GROQ_API_KEY}" ]; then
+            echo "has_secrets=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=No secrets::Skipping live run — configure DATAXID_API_KEY and GROQ_API_KEY in repo secrets to enable."
+          else
+            echo "has_secrets=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Python 3.12
+        if: steps.guard.outputs.has_secrets == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies
+        if: steps.guard.outputs.has_secrets == 'true'
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run automated test framework (live)
+        if: steps.guard.outputs.has_secrets == 'true'
+        run: |
+          python -m src.agentic_tester \
+            --iterations "${{ github.event.inputs.iterations || '5' }}" \
+            --personas "${{ github.event.inputs.personas || 'all' }}" \
+            --seed-dataset adult
+
+      - name: Verify live report shape
+        if: steps.guard.outputs.has_secrets == 'true'
+        run: pytest tests/test_pipeline.py::test_report_shape_contract -v
+
+      - name: Upload live reports
+        if: steps.guard.outputs.has_secrets == 'true' && always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports-live
+          path: reports/
+          if-no-files-found: error
