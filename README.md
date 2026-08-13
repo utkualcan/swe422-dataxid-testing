@@ -4,7 +4,7 @@ An automated, role-driven test framework for the [DataXID Python SDK](https://do
 
 Built for the **SWE422 — Introduction to Large Language Models** course (Sakarya University, Spring 2026).
 
-> **Author:** Muhammet Utku Alcan · **Student ID:** B211202037
+> **Author:** Muhammet Utku Alcan
 
 ---
 
